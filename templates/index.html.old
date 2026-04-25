@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Churn Prediction</title>
+    
+    <!-- Bootstrap CSS for responsive design -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts for typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-primary">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-brain"></i> Churn Predictor
+            </a>
+            <span class="navbar-text text-muted ms-auto">
+                Powered by Machine Learning
+            </span>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container mt-5 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                
+                <!-- Header Section -->
+                <div class="header-section text-center mb-5">
+                    <div class="icon-circle mb-4">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h1 class="display-5 fw-bold gradient-text mb-3">
+                        Customer Churn Prediction
+                    </h1>
+                    <p class="lead text-muted">
+                        Enter customer details to predict whether they're likely to leave your service.
+                        Our ML model analyzes patterns to give you accurate predictions.
+                    </p>
+                </div>
+
+                <!-- Main Form Card -->
+                <div class="card form-card border-0 shadow-lg">
+                    <div class="card-body p-5">
+                        
+                        <!-- Form -->
+                        <form id="churnForm">
+                            <!-- Numeric Fields Section -->
+                            <div class="form-section mb-5">
+                                <h5 class="section-title mb-4">
+                                    <i class="fas fa-user-clock"></i> Customer Duration
+                                </h5>
+                                
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="tenure" class="form-label fw-600">
+                                                Tenure (months) <span class="text-danger">*</span>
+                                            </label>
+                                            <input 
+                                                type="number" 
+                                                class="form-control form-control-lg input-field" 
+                                                id="tenure" 
+                                                name="tenure"
+                                                placeholder="e.g., 24"
+                                                min="0"
+                                                required
+                                            >
+                                            <small class="form-text text-muted">How long the customer has been with the company</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="monthlyCharges" class="form-label fw-600">
+                                                Monthly Charges ($) <span class="text-danger">*</span>
+                                            </label>
+                                            <input 
+                                                type="number" 
+                                                class="form-control form-control-lg input-field" 
+                                                id="monthlyCharges" 
+                                                name="monthlyCharges"
+                                                placeholder="e.g., 65.50"
+                                                min="0"
+                                                step="0.01"
+                                                required
+                                            >
+                                            <small class="form-text text-muted">Monthly service charges</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="totalCharges" class="form-label fw-600">
+                                                Total Charges ($) <span class="text-danger">*</span>
+                                            </label>
+                                            <input 
+                                                type="number" 
+                                                class="form-control form-control-lg input-field" 
+                                                id="totalCharges" 
+                                                name="totalCharges"
+                                                placeholder="e.g., 1570.50"
+                                                min="0"
+                                                step="0.01"
+                                                required
+                                            >
+                                            <small class="form-text text-muted">Total lifetime charges</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Categorical Fields Section -->
+                            <div class="form-section mb-5">
+                                <h5 class="section-title mb-4">
+                                    <i class="fas fa-cog"></i> Service Details
+                                </h5>
+                                
+                                <div class="row g-3">
+                                    <!-- Contract Type -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="contractType" class="form-label fw-600">
+                                                Contract Type <span class="text-danger">*</span>
+                                            </label>
+                                            <select 
+                                                class="form-select form-select-lg input-field" 
+                                                id="contractType" 
+                                                name="contractType"
+                                                required
+                                            >
+                                                <option value="">-- Select Contract Type --</option>
+                                                <option value="Month-to-month">Month-to-month</option>
+                                                <option value="One year">One year</option>
+                                                <option value="Two year">Two year</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Internet Service -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="internetService" class="form-label fw-600">
+                                                Internet Service <span class="text-danger">*</span>
+                                            </label>
+                                            <select 
+                                                class="form-select form-select-lg input-field" 
+                                                id="internetService" 
+                                                name="internetService"
+                                                required
+                                            >
+                                                <option value="">-- Select Internet Service --</option>
+                                                <option value="DSL">DSL</option>
+                                                <option value="Fiber optic">Fiber optic</option>
+                                                <option value="No">No internet service</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Payment Method -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="paymentMethod" class="form-label fw-600">
+                                                Payment Method <span class="text-danger">*</span>
+                                            </label>
+                                            <select 
+                                                class="form-select form-select-lg input-field" 
+                                                id="paymentMethod" 
+                                                name="paymentMethod"
+                                                required
+                                            >
+                                                <option value="">-- Select Payment Method --</option>
+                                                <option value="Electronic check">Electronic check</option>
+                                                <option value="Mailed check">Mailed check</option>
+                                                <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                                                <option value="Credit card (automatic)">Credit card (automatic)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Paperless Billing -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="paperlessBilling" class="form-label fw-600">
+                                                Paperless Billing <span class="text-danger">*</span>
+                                            </label>
+                                            <select 
+                                                class="form-select form-select-lg input-field" 
+                                                id="paperlessBilling" 
+                                                name="paperlessBilling"
+                                                required
+                                            >
+                                                <option value="">-- Select --</option>
+                                                <option value="Yes">Yes</option>
+                                                <option value="No">No</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="d-grid gap-2">
+                                <button 
+                                    type="submit" 
+                                    class="btn btn-primary btn-lg submit-btn fw-bold"
+                                    id="submitBtn"
+                                >
+                                    <i class="fas fa-magic"></i> Predict Churn Status
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Result Section (Hidden by default) -->
+                <div id="resultSection" class="result-section mt-5 d-none">
+                    <div id="resultCard" class="card border-0 shadow-lg">
+                        <div class="card-body p-5 text-center">
+                            <!-- Result Icon and Message -->
+                            <div id="resultContent">
+                                <!-- Populated by JavaScript -->
+                            </div>
+
+                            <!-- Result Details -->
+                            <div id="resultDetails" class="mt-4 pt-4 border-top">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="detail-box">
+                                            <small class="text-muted d-block mb-2">Prediction</small>
+                                            <h6 id="predictionValue" class="fw-bold">-</h6>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="detail-box">
+                                            <small class="text-muted d-block mb-2">Confidence</small>
+                                            <div class="progress mt-2" style="height: 25px;">
+                                                <div 
+                                                    id="confidenceBar" 
+                                                    class="progress-bar bg-success" 
+                                                    role="progressbar" 
+                                                    style="width: 0%;"
+                                                >
+                                                    <span id="confidenceText" class="fw-bold text-dark">0%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reset Button -->
+                            <button 
+                                type="button" 
+                                class="btn btn-outline-primary btn-lg mt-4"
+                                onclick="resetForm()"
+                            >
+                                <i class="fas fa-redo"></i> Make Another Prediction
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Alert (Hidden by default) -->
+                <div id="errorAlert" class="alert alert-danger alert-dismissible fade d-none mt-3" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span id="errorMessage"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Loading Spinner (Hidden by default) -->
+                <div id="loadingSpinner" class="d-none text-center mt-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mt-3">Analyzing customer data...</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-muted text-center py-4 mt-5 border-top">
+        <div class="container">
+            <p class="mb-0">
+                <small>
+                    Built with <i class="fas fa-heart text-danger"></i> using Flask & Bootstrap
+                    <br>
+                    ML Model: XGBoost | Data Processing: Scikit-learn
+                </small>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Main JavaScript -->
+    <script>
+        // API endpoint
+        const API_ENDPOINT = '/predict';
+
+        /**
+         * Handle form submission
+         */
+        document.getElementById('churnForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Reset error alert
+            hideErrorAlert();
+
+            // Show loading spinner
+            showLoadingSpinner();
+
+            // Gather form data
+            const formData = {
+                tenure: document.getElementById('tenure').value,
+                monthlyCharges: document.getElementById('monthlyCharges').value,
+                totalCharges: document.getElementById('totalCharges').value,
+                contractType: document.getElementById('contractType').value,
+                internetService: document.getElementById('internetService').value,
+                paymentMethod: document.getElementById('paymentMethod').value,
+                paperlessBilling: document.getElementById('paperlessBilling').value
+            };
+
+            try {
+                // Send POST request to Flask backend
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                // Hide loading spinner
+                hideLoadingSpinner();
+
+                if (result.success) {
+                    // Display prediction result
+                    displayResult(result);
+                } else {
+                    // Show error message
+                    showErrorAlert(result.error || 'An error occurred during prediction');
+                }
+            } catch (error) {
+                hideLoadingSpinner();
+                showErrorAlert('Network error: Unable to connect to the server. Make sure Flask is running.');
+                console.error('Error:', error);
+            }
+        });
+
+        /**
+         * Display prediction result
+         */
+        function displayResult(data) {
+            const { prediction, message, confidence } = data;
+            
+            // Create result content
+            const isChurn = prediction === 1;
+            const iconClass = isChurn ? 'fa-exclamation-circle text-danger' : 'fa-check-circle text-success';
+            const badgeClass = isChurn ? 'bg-danger' : 'bg-success';
+
+            const resultHTML = `
+                <div class="mb-4">
+                    <i class="fas ${iconClass}" style="font-size: 4rem;"></i>
+                </div>
+                <h2 class="mb-3 fw-bold">${message}</h2>
+                <p class="lead text-muted">
+                    ${isChurn 
+                        ? 'This customer shows patterns indicating they may leave. Consider retention strategies.' 
+                        : 'This customer appears satisfied and likely to remain loyal.'}
+                </p>
+            `;
+
+            document.getElementById('resultContent').innerHTML = resultHTML;
+            document.getElementById('predictionValue').textContent = isChurn ? 'Will Churn' : 'Will Stay';
+            document.getElementById('confidenceBar').style.width = confidence + '%';
+            document.getElementById('confidenceBar').classList.remove('bg-success', 'bg-danger');
+            document.getElementById('confidenceBar').classList.add(isChurn ? 'bg-danger' : 'bg-success');
+            document.getElementById('confidenceText').textContent = confidence + '%';
+
+            // Hide form and show result
+            document.getElementById('churnForm').classList.add('d-none');
+            document.getElementById('resultSection').classList.remove('d-none');
+
+            // Animate result card
+            animateResultCard();
+        }
+
+        /**
+         * Animate the result card on appearance
+         */
+        function animateResultCard() {
+            const card = document.getElementById('resultCard');
+            card.style.animation = 'slideInUp 0.6s ease-out';
+        }
+
+        /**
+         * Reset form and hide result
+         */
+        function resetForm() {
+            document.getElementById('churnForm').reset();
+            document.getElementById('churnForm').classList.remove('d-none');
+            document.getElementById('resultSection').classList.add('d-none');
+            document.getElementById('resultCard').style.animation = '';
+        }
+
+        /**
+         * Show error alert
+         */
+        function showErrorAlert(message) {
+            const alert = document.getElementById('errorAlert');
+            document.getElementById('errorMessage').textContent = message;
+            alert.classList.remove('d-none');
+            alert.classList.add('show');
+        }
+
+        /**
+         * Hide error alert
+         */
+        function hideErrorAlert() {
+            const alert = document.getElementById('errorAlert');
+            alert.classList.add('d-none');
+            alert.classList.remove('show');
+        }
+
+        /**
+         * Show loading spinner
+         */
+        function showLoadingSpinner() {
+            document.getElementById('loadingSpinner').classList.remove('d-none');
+        }
+
+        /**
+         * Hide loading spinner
+         */
+        function hideLoadingSpinner() {
+            document.getElementById('loadingSpinner').classList.add('d-none');
+        }
+
+        // Add smooth transitions on input focus
+        document.querySelectorAll('.input-field').forEach(field => {
+            field.addEventListener('focus', function() {
+                this.parentElement.classList.add('focused');
+            });
+            field.addEventListener('blur', function() {
+                this.parentElement.classList.remove('focused');
+            });
+        });
+    </script>
+</body>
+</html>

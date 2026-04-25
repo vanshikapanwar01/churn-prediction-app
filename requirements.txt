@@ -1,0 +1,8 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+Flask-Limiter==3.5.0
+XGBoost==1.7.6
+scikit-learn==1.5.2
+numpy==2.0.0
+Werkzeug==2.3.7
+python-dotenv==1.0.0

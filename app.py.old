@@ -1,0 +1,224 @@
+import pickle
+import json
+import numpy as np
+import pandas as pd
+from flask import Flask, render_template, request, jsonify
+from flask_cors import CORS
+import warnings
+
+warnings.filterwarnings('ignore')
+
+app = Flask(__name__)
+CORS(app)
+
+model = None
+scaler = None
+feature_names = None
+
+# Exact categorical values from training
+CATEGORICAL_FEATURES = {
+    'contractType': ['Month-to-month', 'One year', 'Two year'],
+    'internetService': ['DSL', 'Fiber optic', 'No'],
+    'paymentMethod': ['Electronic check', 'Mailed check', 'Bank transfer (automatic)', 'Credit card (automatic)'],
+    'paperlessBilling': ['Yes', 'No']
+}
+
+def load_model_and_scaler():
+    """Load model, scaler, and feature names"""
+    global model, scaler, feature_names
+    
+    try:
+        # Load model
+        with open("model.pkl", "rb") as f:
+            model = pickle.load(f)
+        print("✓ Model loaded")
+        
+        # Load scaler
+        with open("scaler.pkl", "rb") as f:
+            scaler = pickle.load(f)
+        print("✓ Scaler loaded")
+        
+        # Get feature names from model
+        try:
+            feature_names = model.get_booster().feature_names
+            if feature_names is None:
+                raise ValueError("Feature names are None")
+            print(f"✓ Features loaded from model: {len(feature_names)} features")
+            
+            # Show which are numeric
+            print(f"\n📋 First 10 Features:")
+            for i, name in enumerate(feature_names[:10]):
+                print(f"  {i}: {name}")
+            
+        except Exception as e:
+            print(f"❌ Error loading features: {e}")
+            raise
+        
+    except FileNotFoundError as e:
+        print(f"❌ File not found: {e}")
+        raise
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        raise
+
+def encode_categorical_features(data):
+    """One-hot encode categorical features - EXACT same as training"""
+    encoded = {}
+    
+    # Mapping from form field names to actual column names in training data
+    mapping = {
+        'contractType': 'Contract',
+        'internetService': 'InternetService',
+        'paymentMethod': 'PaymentMethod',
+        'paperlessBilling': 'PaperlessBilling'
+    }
+    
+    for field, options in CATEGORICAL_FEATURES.items():
+        user_value = data.get(field, '')
+        prefix = mapping[field]
+        
+        for option in options:
+            # Create column name - EXACT same format as training
+            # Note: training uses "Month-to-month" (with hyphens)
+            column_name = f"{prefix}_{option}"
+            encoded[column_name] = 1 if user_value == option else 0
+    
+    return encoded
+
+def preprocess_input(input_data):
+    """Preprocess input data - EXACT same as training"""
+    try:
+        # Extract and validate numeric inputs
+        tenure = float(input_data.get('tenure', 0))
+        monthly_charges = float(input_data.get('monthlyCharges', 0))
+        total_charges = float(input_data.get('totalCharges', 0))
+        senior_citizen = int(input_data.get('seniorCitizen', 0))  # 0 or 1
+        
+        if tenure < 0 or monthly_charges < 0 or total_charges < 0:
+            return None, False, "Values cannot be negative"
+        
+        # Create dict with all features = 0 initially
+        feature_dict = {feature: 0 for feature in feature_names}
+        
+        # Fill NUMERIC values from form (first 4 features based on training order)
+        feature_dict['SeniorCitizen'] = senior_citizen
+        feature_dict['tenure'] = tenure
+        feature_dict['MonthlyCharges'] = monthly_charges
+        feature_dict['TotalCharges'] = total_charges
+        
+        # Encode categorical features from form (these are 0/1 binary)
+        encoded = encode_categorical_features(input_data)
+        feature_dict.update(encoded)
+        
+        # Create array in EXACT order of training features
+        feature_array = np.array([[feature_dict[col] for col in feature_names]])
+        
+        print(f"Debug - Feature array shape BEFORE scaling: {feature_array.shape}")
+        print(f"Debug - Expected shape for scaler: (1, {len(feature_names)})")
+        
+        # ✅ IMPORTANT: Scale ALL features (scaler was fit on all 30 features)
+        try:
+            feature_array_scaled = scaler.transform(feature_array)
+            print(f"✅ Scaling successful!")
+            return feature_array_scaled, True, "Success"
+        except Exception as scale_error:
+            print(f"❌ Scaling error: {scale_error}")
+            print(f"   Feature array shape: {feature_array.shape}")
+            print(f"   Scaler expects: {scaler.n_features_in_} features")
+            return None, False, f"Scaling failed: {str(scale_error)}"
+        
+    except ValueError as e:
+        return None, False, f"Invalid input: {str(e)}"
+    except Exception as e:
+        return None, False, f"Preprocessing error: {str(e)}"
+
+@app.route('/')
+def home():
+    """Render home page"""
+    return render_template('index.html')
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    """Predict churn"""
+    try:
+        # Get JSON data
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided', 'success': False}), 400
+        
+        print(f"\n📥 Received data: {data}")
+        
+        # Preprocess
+        processed_data, success, message = preprocess_input(data)
+        
+        if not success:
+            print(f"❌ Preprocessing failed: {message}")
+            return jsonify({
+                'error': message, 
+                'success': False
+            }), 400
+        
+        print(f"✅ Preprocessing success")
+        print(f"   Feature array shape: {processed_data.shape}")
+        
+        # Make prediction
+        prediction = model.predict(processed_data)[0]
+        prob_array = model.predict_proba(processed_data)[0]
+        
+        # Get probability for the predicted class
+        prob = prob_array[1] if prediction == 1 else prob_array[0]
+        confidence = round(prob * 100, 2)
+        
+        # Create result message
+        result_message = "Customer likely to churn ❌" if prediction == 1 else "Customer will stay ✅"
+        
+        print(f"🎯 Prediction: {prediction}")
+        print(f"📊 Probability: {prob:.4f}")
+        print(f"📈 Confidence: {confidence}%\n")
+        
+        return jsonify({
+            "prediction": int(prediction),
+            "probability": float(prob),
+            "confidence": float(confidence),
+            "message": result_message,
+            "success": True
+        }), 200
+        
+    except Exception as e:
+        print(f"❌ Prediction error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'error': f'Prediction error: {str(e)}',
+            'success': False
+        }), 500
+
+@app.route('/health', methods=['GET'])
+def health():
+    """Health check"""
+    return jsonify({
+        'status': 'healthy' if model is not None else 'unhealthy',
+        'model_loaded': model is not None,
+        'scaler_loaded': scaler is not None,
+        'features_loaded': feature_names is not None,
+        'num_features': len(feature_names) if feature_names else 0
+    }), 200
+
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({'error': 'Endpoint not found'}), 404
+
+@app.errorhandler(500)
+def server_error(error):
+    return jsonify({'error': 'Internal server error'}), 500
+
+if __name__ == "__main__":
+    load_model_and_scaler()
+    print("\n" + "="*60)
+    print("🚀 Churn Prediction Server Starting...")
+    print("="*60)
+    print(f"📊 Loaded {len(feature_names)} features")
+    print(f"📍 Running on http://127.0.0.1:5001")
+    print("="*60 + "\n")
+    app.run(debug=True, port=5001)
